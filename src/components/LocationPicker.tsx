@@ -192,7 +192,7 @@ export function LocationPicker({
       aria-modal="true"
     >
       <div
-        className="w-full max-w-lg max-h-[90dvh] flex flex-col rounded-t-3xl sm:rounded-3xl bg-white dark:bg-river-800 shadow-2xl border border-slate-200 dark:border-slate-700 overflow-hidden"
+        className="w-full max-w-lg max-h-[88dvh] mt-6 flex flex-col rounded-t-3xl sm:rounded-3xl bg-white dark:bg-river-800 shadow-2xl border border-slate-200 dark:border-slate-700 overflow-hidden"
         onClick={(e) => e.stopPropagation()}
       >
         {/* Header + Search */}

@@ -242,12 +242,12 @@ export default function App() {
   return (
     <div className="min-h-dvh bg-[#eef1fc] dark:bg-river-900 text-slate-900 dark:text-slate-100">
       {/* Top Bar */}
-      <header className="sticky top-0 z-30 bg-[#eef1fc]/90 dark:bg-river-900/90 backdrop-blur-md border-b border-slate-200/70 dark:border-white/5">
-        <div className="mx-auto max-w-lg px-4 py-2.5 flex items-center justify-between gap-2">
+      <header className="sticky top-0 z-30 bg-[#eef1fc]/95 dark:bg-river-900/95 backdrop-blur-md border-b border-slate-200/70 dark:border-white/5 pt-safe-header">
+        <div className="mx-auto max-w-lg md:max-w-xl px-4 sm:px-5 pb-3 flex items-center justify-between gap-2.5">
           <button
             type="button"
             onClick={() => setPickerOpen(true)}
-            className="min-h-[44px] inline-flex items-center gap-2 rounded-full bg-white dark:bg-river-800 border border-slate-200 dark:border-white/10 px-3.5 py-1.5 shadow-sm hover:border-amber-400 transition max-w-[66%]"
+            className="min-h-[44px] inline-flex items-center gap-2 rounded-full bg-white dark:bg-river-800 border border-slate-200 dark:border-white/10 px-4 py-1.5 shadow-sm hover:border-amber-400 transition max-w-[66%]"
           >
             {selected.isGps ? (
               <span className="h-2.5 w-2.5 rounded-full bg-emerald-400 shrink-0 animate-pulse" aria-hidden="true" />
@@ -289,7 +289,7 @@ export default function App() {
 
         {/* Status / Offline bar */}
         {(ageLabel || weather.isOffline) && (
-          <div className="mx-auto max-w-lg px-4 pb-2 flex flex-wrap items-center gap-2 text-[11px]">
+          <div className="mx-auto max-w-lg md:max-w-xl px-4 sm:px-5 pb-2.5 flex flex-wrap items-center gap-2 text-[11px]">
             {weather.isOffline && (
               <span className="inline-flex items-center gap-1 rounded-full bg-rose-100 text-rose-800 dark:bg-rose-950/70 dark:text-rose-200 px-2.5 py-0.5 font-semibold">
                 ● {t(lang, 'status.offlineOld')}
@@ -302,7 +302,7 @@ export default function App() {
         )}
       </header>
 
-      <main className="mx-auto max-w-lg px-4 pt-3 pb-safe-nav space-y-4">
+      <main className="mx-auto max-w-lg md:max-w-xl px-4 sm:px-5 pt-4 pb-safe-nav space-y-5">
         {availableUpdate && (
           <UpdateBanner
             update={availableUpdate}

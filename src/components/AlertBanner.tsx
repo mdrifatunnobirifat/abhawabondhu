@@ -43,7 +43,7 @@ export function AlertBanner({ alerts, lang, bengaliNumerals, tempUnit }: Props) 
         return (
           <div
             key={alert.id}
-            className={`rounded-3xl border p-3.5 shadow-md ${style}`}
+            className={`rounded-3xl border p-4 shadow-md ${style}`}
             role="alert"
           >
             <div className="flex items-start gap-2.5">

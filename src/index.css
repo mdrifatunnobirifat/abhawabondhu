@@ -58,13 +58,17 @@
   scrollbar-width: none;
 }
 
-/* Smooth safe-area bottom nav padding */
+/* Safe-area padding for notched phones & Edge-to-Edge webviews */
+.pt-safe-header {
+  padding-top: max(0.85rem, env(safe-area-inset-top, 0px));
+}
+
 .pb-safe-nav {
-  padding-bottom: calc(5.2rem + env(safe-area-inset-bottom, 0px));
+  padding-bottom: calc(5.8rem + env(safe-area-inset-bottom, 0px));
 }
 
 .safe-bottom {
-  padding-bottom: env(safe-area-inset-bottom, 0px);
+  padding-bottom: max(0.35rem, env(safe-area-inset-bottom, 0px));
 }
 
 @media (prefers-reduced-motion: reduce) {

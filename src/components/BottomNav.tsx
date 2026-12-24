@@ -60,7 +60,7 @@ export function BottomNav({ active, onChange, lang }: Props) {
       className="fixed bottom-0 inset-x-0 z-40 border-t border-slate-200/80 dark:border-white/10 bg-white/95 dark:bg-river-950/95 backdrop-blur-md safe-bottom"
       aria-label="Primary"
     >
-      <div className="mx-auto max-w-lg grid grid-cols-5">
+      <div className="mx-auto max-w-lg md:max-w-xl grid grid-cols-5">
         {ITEMS.map((item) => {
           const isActive = active === item.id;
           return (
