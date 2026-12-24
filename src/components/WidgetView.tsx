@@ -118,6 +118,27 @@ export default function WidgetView({
           </div>
         </div>
 
+        {/* Metrics pill row: Humidity, Wind, Agreement */}
+        <div className="mt-3 grid grid-cols-3 gap-1.5 text-[10px]">
+          <div className="rounded-full bg-white/10 border border-white/10 py-1 px-2 text-center text-white/90 truncate">
+            💧{' '}
+            {current.humidity !== null
+              ? `${formatNumber(current.humidity, { bengali: bengaliNumerals })}%`
+              : '—'}
+          </div>
+          <div className="rounded-full bg-white/10 border border-white/10 py-1 px-2 text-center text-white/90 truncate">
+            💨{' '}
+            {current.windSpeed !== null
+              ? `${formatNumber(current.windSpeed, { bengali: bengaliNumerals })} ${t(lang, 'units.kmh')}`
+              : '—'}
+          </div>
+          <div className="rounded-full bg-white/10 border border-white/10 py-1 px-2 text-center text-amber-200 font-semibold truncate">
+            {current.agreement.score !== null
+              ? `${lang === 'bn' ? 'মিল' : 'Agree'} ${formatNumber(current.agreement.score, { bengali: bengaliNumerals })}%`
+              : '—'}
+          </div>
+        </div>
+
         {/* Bottom 3-day compact bar */}
         {threeDays.length > 0 && (
           <div className="mt-3 pt-2.5 border-t border-white/10 grid grid-cols-3 gap-2">

@@ -60,6 +60,9 @@ export function useWeatherData(location: SelectedLocation): WeatherDataState {
           setIsOffline(!navigator.onLine);
           return;
         }
+        if (forceNetwork) {
+          setLoading(true);
+        }
       } else {
         setLoading(true);
       }
