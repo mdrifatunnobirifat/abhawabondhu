@@ -5,7 +5,7 @@
     android:layout_height="match_parent"
     android:background="@drawable/widget_bg_sky"
     android:orientation="vertical"
-    android:padding="12dp"
+    android:padding="10dp"
     android:gravity="center">
 
     <LinearLayout
@@ -21,41 +21,45 @@
             android:layout_weight="1"
             android:text="📍 ঢাকা"
             android:textColor="#0F2548"
-            android:textSize="12sp"
             android:textStyle="bold"
-            android:singleLine="true"
-            android:ellipsize="end" />
+            android:maxLines="1"
+            android:ellipsize="end"
+            android:autoSizeTextType="uniform"
+            android:autoSizeMinTextSize="9sp"
+            android:autoSizeMaxTextSize="12sp"
+            android:autoSizeStepGranularity="1sp" />
 
         <TextView
             android:id="@+id/widget_refresh"
-            android:layout_width="26dp"
-            android:layout_height="26dp"
+            android:layout_width="24dp"
+            android:layout_height="24dp"
+            android:layout_marginStart="4dp"
             android:background="@drawable/widget_pill_light"
             android:gravity="center"
             android:text="↻"
             android:textColor="#0F2548"
-            android:textSize="14sp"
+            android:textSize="13sp"
             android:textStyle="bold" />
     </LinearLayout>
 
     <LinearLayout
-        android:layout_width="wrap_content"
+        android:layout_width="match_parent"
         android:layout_height="wrap_content"
         android:layout_marginTop="4dp"
         android:orientation="horizontal"
-        android:gravity="center_vertical">
+        android:gravity="center">
 
         <ImageView
             android:id="@+id/widget_icon"
-            android:layout_width="46dp"
-            android:layout_height="46dp"
+            android:layout_width="40dp"
+            android:layout_height="40dp"
             android:contentDescription="Weather icon"
             android:src="@drawable/ic_wx_cloud_sun" />
 
         <LinearLayout
             android:layout_width="wrap_content"
             android:layout_height="wrap_content"
-            android:layout_marginStart="6dp"
+            android:layout_marginStart="4dp"
             android:orientation="vertical">
 
             <TextView
@@ -64,8 +68,9 @@
                 android:layout_height="wrap_content"
                 android:text="--°C"
                 android:textColor="#0F2548"
-                android:textSize="26sp"
+                android:textSize="22sp"
                 android:textStyle="bold"
+                android:maxLines="1"
                 android:includeFontPadding="false" />
 
             <TextView
@@ -76,34 +81,41 @@
                 android:textColor="#475569"
                 android:textSize="10sp"
                 android:textStyle="bold"
-                android:singleLine="true" />
+                android:maxLines="1"
+                android:ellipsize="end" />
         </LinearLayout>
     </LinearLayout>
 
     <TextView
         android:id="@+id/widget_verdict"
-        android:layout_width="wrap_content"
-        android:layout_height="wrap_content"
+        android:layout_width="match_parent"
+        android:layout_height="28dp"
         android:layout_marginTop="6dp"
         android:background="@drawable/widget_verdict_dry"
-        android:paddingStart="12dp"
-        android:paddingEnd="12dp"
-        android:paddingTop="5dp"
-        android:paddingBottom="5dp"
+        android:gravity="center"
+        android:paddingStart="8dp"
+        android:paddingEnd="8dp"
         android:text="☀ বৃষ্টি হবে না"
         android:textColor="#FFFFFF"
-        android:textSize="12sp"
         android:textStyle="bold"
-        android:singleLine="true" />
+        android:maxLines="1"
+        android:autoSizeTextType="uniform"
+        android:autoSizeMinTextSize="9sp"
+        android:autoSizeMaxTextSize="12sp"
+        android:autoSizeStepGranularity="1sp" />
 
     <TextView
         android:id="@+id/widget_updated"
-        android:layout_width="wrap_content"
-        android:layout_height="wrap_content"
-        android:layout_marginTop="5dp"
-        android:text="💧 --% · অনুভূত --°"
+        android:layout_width="match_parent"
+        android:layout_height="16dp"
+        android:layout_marginTop="4dp"
+        android:gravity="center"
+        android:text="💧 --% · --°/--°"
         android:textColor="#0F2548"
-        android:textSize="10sp"
         android:textStyle="bold"
-        android:singleLine="true" />
+        android:maxLines="1"
+        android:autoSizeTextType="uniform"
+        android:autoSizeMinTextSize="8sp"
+        android:autoSizeMaxTextSize="10sp"
+        android:autoSizeStepGranularity="1sp" />
 </LinearLayout>

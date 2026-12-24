@@ -36,7 +36,7 @@ public class WeatherWidgetProvider extends AppWidgetProvider {
     public static final String KEY_LON = "lon";
     public static final String KEY_LABEL = "label";
     public static final String KEY_IS_BN = "is_bn";
-    public static final String KEY_CACHED_JSON = "cached_snapshot_v2";
+    public static final String KEY_CACHED_JSON = "cached_snapshot_v3";
     public static final String ACTION_REFRESH = "bd.abhawabondhu.app.ACTION_WIDGET_REFRESH";
 
     private static final String[] BN_DIGITS = {"০","১","২","৩","৪","৫","৬","৭","৮","৯"};
@@ -70,7 +70,6 @@ public class WeatherWidgetProvider extends AppWidgetProvider {
     ) {
         super.onAppWidgetOptionsChanged(context, manager, appWidgetId, newOptions);
         final Context appCtx = context.getApplicationContext();
-        // Immediately re-render cached data in the newly resized layout (4x1 / 2x2 / 4x2)!
         renderCached(appCtx, manager, appWidgetId, newOptions);
         final PendingResult pending = goAsync();
         EXECUTOR.execute(() -> {
@@ -107,10 +106,8 @@ public class WeatherWidgetProvider extends AppWidgetProvider {
                         ? R.layout.weather_widget_compact
                         : R.layout.weather_widget;
                 RemoteViews busy = new RemoteViews(appCtx.getPackageName(), layoutId);
-                busy.setTextViewText(R.id.widget_updated, isBn ? "↻ আপডেট হচ্ছে..." : "↻ Updating...");
-                if (mode != WidgetMode.BANNER) {
-                    busy.setTextViewText(R.id.widget_refresh, "…");
-                }
+                busy.setTextViewText(R.id.widget_updated, isBn ? "↻ আপডেট..." : "↻ Sync...");
+                busy.setTextViewText(R.id.widget_refresh, "…");
                 attachClicks(appCtx, busy, id);
                 manager.partiallyUpdateAppWidget(id, busy);
             }
@@ -144,11 +141,11 @@ public class WeatherWidgetProvider extends AppWidgetProvider {
 
     private static WidgetMode detectMode(Bundle options) {
         if (options == null) return WidgetMode.HERO;
-        int minW = options.getInt(AppWidgetManager.OPTION_APPWIDGET_MIN_WIDTH, 300);
-        int minH = options.getInt(AppWidgetManager.OPTION_APPWIDGET_MIN_HEIGHT, 160);
-        if (minH < 105 && minW >= 200) return WidgetMode.BANNER; // 4x1 minimal banner
-        if (minW < 210) return WidgetMode.COMPACT;               // 2x2 compact square
-        return WidgetMode.HERO;                                  // 4x2 / 4x3+ hero standard
+        int minW = options.getInt(AppWidgetManager.OPTION_APPWIDGET_MIN_WIDTH, 280);
+        int minH = options.getInt(AppWidgetManager.OPTION_APPWIDGET_MIN_HEIGHT, 120);
+        if (minH < 100 && minW >= 210) return WidgetMode.BANNER; // 4x1 minimal banner
+        if (minW < 235) return WidgetMode.COMPACT;               // narrow 2x2 / 3x2 vertical stack
+        return WidgetMode.HERO;                                  // wide 4x2 Today-only hero
     }
 
     private static String toBnDigits(String input) {
@@ -174,14 +171,14 @@ public class WeatherWidgetProvider extends AppWidgetProvider {
     }
 
     private static String wmoLabel(int code, boolean isBn) {
-        if (code >= 95) return isBn ? "বজ্রসহ বৃষ্টি" : "Thunderstorm";
+        if (code >= 95) return isBn ? "বজ্রসহ বৃষ্টি" : "Thunder";
         if (code >= 80) return isBn ? "দমকা বৃষ্টি" : "Showers";
         if (code >= 61) return isBn ? "বৃষ্টি" : "Rain";
-        if (code >= 51) return isBn ? "গুঁড়ি গুঁড়ি বৃষ্টি" : "Drizzle";
+        if (code >= 51) return isBn ? "গুঁড়ি বৃষ্টি" : "Drizzle";
         if (code == 45 || code == 48) return isBn ? "কুয়াশা" : "Fog";
         if (code == 3) return isBn ? "ঘন মেঘলা" : "Overcast";
-        if (code == 1 || code == 2) return isBn ? "আংশিক মেঘলা" : "Partly cloudy";
-        return isBn ? "পরিষ্কার আকাশ" : "Clear sky";
+        if (code == 1 || code == 2) return isBn ? "আংশিক মেঘলা" : "Cloudy";
+        return isBn ? "পরিষ্কার আকাশ" : "Clear";
     }
 
     private static void attachClicks(Context context, RemoteViews views, int widgetId) {
@@ -305,8 +302,7 @@ public class WeatherWidgetProvider extends AppWidgetProvider {
         String raw = prefs.getString(KEY_CACHED_JSON, null);
         if (raw == null) return;
         try {
-            JSONObject snap = new JSONObject(raw);
-            renderSnapshot(appCtx, manager, widgetId, opts, snap);
+            renderSnapshot(appCtx, manager, widgetId, opts, new JSONObject(raw));
         } catch (Exception ignored) { }
     }
 
@@ -345,7 +341,7 @@ public class WeatherWidgetProvider extends AppWidgetProvider {
         if (mode == WidgetMode.BANNER) {
             views = new RemoteViews(appCtx.getPackageName(), R.layout.weather_widget_banner);
             views.setInt(R.id.widget_root, "setBackgroundResource", bgRes);
-            views.setTextViewText(R.id.widget_location, "📍 " + label);
+            views.setTextViewText(R.id.widget_location, label);
             views.setTextColor(R.id.widget_location, primaryColor);
             views.setImageViewResource(R.id.widget_icon, iconFor(code, isDay));
             views.setTextViewText(R.id.widget_temp, num(temp, isBn) + "°C");
@@ -359,14 +355,13 @@ public class WeatherWidgetProvider extends AppWidgetProvider {
             views.setTextViewText(
                     R.id.widget_condition,
                     willRain
-                            ? (isBn ? "ছাতা সাথে রাখুন" : "Carry an umbrella")
-                            : (isBn ? "আজ কোনো বৃষ্টির সম্ভাবনা নেই" : "No rain expected today")
+                            ? (isBn ? "ছাতা সাথে রাখুন" : "Carry umbrella")
+                            : (isBn ? "আজ বৃষ্টির সম্ভাবনা নেই" : "No rain today")
             );
-            views.setTextViewText(R.id.widget_refresh, isBn ? "আজ ↻" : "Today ↻");
-            views.setTextColor(R.id.widget_refresh, primaryColor);
+            views.setTextViewText(R.id.widget_refresh, "↻");
             views.setTextViewText(
                     R.id.widget_updated,
-                    num(todayMax, isBn) + "°/" + num(todayMin, isBn) + "° · 💧" + num(hum, isBn) + "%"
+                    num(todayMax, isBn) + "°/" + num(todayMin, isBn) + "°"
             );
             views.setTextColor(R.id.widget_updated, primaryColor);
         } else if (mode == WidgetMode.COMPACT) {
@@ -375,7 +370,6 @@ public class WeatherWidgetProvider extends AppWidgetProvider {
             views.setTextViewText(R.id.widget_location, "📍 " + label);
             views.setTextColor(R.id.widget_location, primaryColor);
             views.setTextViewText(R.id.widget_refresh, "↻");
-            views.setTextColor(R.id.widget_refresh, primaryColor);
             views.setImageViewResource(R.id.widget_icon, iconFor(code, isDay));
             views.setTextViewText(R.id.widget_temp, num(temp, isBn) + "°C");
             views.setTextColor(R.id.widget_temp, primaryColor);
@@ -385,9 +379,7 @@ public class WeatherWidgetProvider extends AppWidgetProvider {
             views.setInt(R.id.widget_verdict, "setBackgroundResource", verdictBg);
             views.setTextViewText(
                     R.id.widget_updated,
-                    isBn
-                            ? "💧 " + num(hum, true) + "% · অনুভূত " + num(feels, true) + "°C"
-                            : "💧 " + hum + "% · Feels " + feels + "°C"
+                    "💧" + num(hum, isBn) + "% · " + num(todayMax, isBn) + "°/" + num(todayMin, isBn) + "°"
             );
             views.setTextColor(R.id.widget_updated, primaryColor);
         } else {
@@ -410,47 +402,33 @@ public class WeatherWidgetProvider extends AppWidgetProvider {
             views.setInt(R.id.widget_verdict, "setBackgroundResource", verdictBg);
             views.setTextViewText(
                     R.id.widget_feels,
-                    isBn
-                            ? (willRain ? "ছাতা নিন · " : "আবহাওয়া শুষ্ক · ") + "অনুভূত " + num(feels, true) + "°C"
-                            : (willRain ? "Take umbrella · " : "Dry · ") + "Feels " + feels + "°C"
+                    isBn ? "অনুভূত " + num(feels, true) + "°C" : "Feels " + feels + "°C"
             );
             views.setTextColor(R.id.widget_feels, primaryColor);
 
-            views.setTextViewText(
-                    R.id.widget_humidity,
-                    isBn ? "💧 " + num(hum, true) + "% আর্দ্রতা" : "💧 " + hum + "% Hum"
-            );
+            int minH = opts != null ? opts.getInt(AppWidgetManager.OPTION_APPWIDGET_MIN_HEIGHT, 130) : 130;
+            views.setViewVisibility(R.id.widget_metrics_row, minH >= 105 ? View.VISIBLE : View.GONE);
+
+            views.setTextViewText(R.id.widget_humidity, "💧 " + num(hum, isBn) + "%");
             views.setTextViewText(
                     R.id.widget_wind,
                     isBn ? "💨 " + num(wind, true) + " কিমি" : "💨 " + wind + " km/h"
             );
             views.setTextViewText(
                     R.id.widget_aqi,
-                    aqi >= 0 ? ("🌿 AQI " + num(aqi, isBn)) : "AQI --"
+                    aqi >= 0 ? ("AQI " + num(aqi, isBn)) : "AQI --"
             );
 
-            int minH = opts != null ? opts.getInt(AppWidgetManager.OPTION_APPWIDGET_MIN_HEIGHT, 160) : 160;
-            views.setViewVisibility(R.id.widget_days_row, minH >= 145 ? View.VISIBLE : View.GONE);
-
-            int[] nameIds = {R.id.day0_name, R.id.day1_name, R.id.day2_name};
-            int[] iconIds = {R.id.day0_icon, R.id.day1_icon, R.id.day2_icon};
-            int[] tempIds = {R.id.day0_temp, R.id.day1_temp, R.id.day2_temp};
-            String[] dayLabels = isBn
-                    ? new String[]{"আজ", "আগামীকাল", "পরশু"}
-                    : new String[]{"Today", "Tomorrow", "Next day"};
-
-            for (int d = 0; d < 3; d++) {
-                long dMax = snap.optLong("d" + d + "max", temp);
-                long dMin = snap.optLong("d" + d + "min", temp);
-                int dCode = snap.optInt("d" + d + "code", 0);
-                views.setTextViewText(nameIds[d], dayLabels[d]);
-                views.setImageViewResource(iconIds[d], iconFor(dCode, true));
-                views.setTextViewText(tempIds[d], num(dMax, isBn) + "° / " + num(dMin, isBn) + "°");
-            }
-
+            views.setTextViewText(
+                    R.id.widget_hilo,
+                    isBn
+                            ? "আজ: " + num(todayMax, true) + "° / " + num(todayMin, true) + "°"
+                            : "Today: " + todayMax + "° / " + todayMin + "°"
+            );
+            views.setTextColor(R.id.widget_hilo, primaryColor);
             views.setTextViewText(
                     R.id.widget_updated,
-                    isBn ? "৩-মডেল আপডেট: " + clock : "3-model updated: " + clock
+                    isBn ? "আপডেট: " + clock : "Updated: " + clock
             );
             views.setTextColor(R.id.widget_updated, mutedColor);
         }
@@ -475,9 +453,9 @@ public class WeatherWidgetProvider extends AppWidgetProvider {
             String wxUrl = String.format(
                     Locale.US,
                     "https://api.open-meteo.com/v1/forecast?latitude=%.4f&longitude=%.4f" +
-                    "&hourly=temperature_2m,apparent_temperature,relative_humidity_2m,precipitation,precipitation_probability,weather_code,wind_speed_10m,is_day" +
+                    "&hourly=temperature_2m,apparent_temperature,relative_humidity_2m,precipitation,weather_code,wind_speed_10m,is_day" +
                     "&daily=temperature_2m_max,temperature_2m_min,precipitation_sum" +
-                    "&models=ecmwf_ifs025,icon_seamless,gfs_seamless&timezone=Asia%%2FDhaka&forecast_days=3",
+                    "&models=ecmwf_ifs025,icon_seamless,gfs_seamless&timezone=Asia%%2FDhaka&forecast_days=2",
                     lat, lon
             );
             JSONObject wxJson = new JSONObject(httpGet(wxUrl));
@@ -517,6 +495,9 @@ public class WeatherWidgetProvider extends AppWidgetProvider {
             Double todayRainSum = medianAt(daily, "precipitation_sum", 0);
             if (todayRainSum != null && todayRainSum >= 0.5) willRain = true;
 
+            Double d0Max = weightedMeanAt(daily, "temperature_2m_max", 0);
+            Double d0Min = weightedMeanAt(daily, "temperature_2m_min", 0);
+
             long aqiVal = -1;
             try {
                 String aqiUrl = String.format(
@@ -549,21 +530,8 @@ public class WeatherWidgetProvider extends AppWidgetProvider {
             snap.put("willRain", willRain);
             snap.put("agreement", agreement);
             snap.put("clock", clock);
-
-            for (int d = 0; d < 3; d++) {
-                Double dMax = weightedMeanAt(daily, "temperature_2m_max", d);
-                Double dMin = weightedMeanAt(daily, "temperature_2m_min", d);
-                Double dRain = medianAt(daily, "precipitation_sum", d);
-                boolean dWet = dRain != null && dRain >= 0.4;
-                int noonIdx = Math.min(times.length() - 1, d * 24 + 12);
-                int dCode = dWet ? 61 : 0;
-                if (!dWet && ecmwfCodes != null && noonIdx < ecmwfCodes.length() && !ecmwfCodes.isNull(noonIdx)) {
-                    dCode = ecmwfCodes.optInt(noonIdx);
-                }
-                snap.put("d" + d + "max", dMax != null ? Math.round(dMax) : temp);
-                snap.put("d" + d + "min", dMin != null ? Math.round(dMin) : temp);
-                snap.put("d" + d + "code", dCode);
-            }
+            snap.put("d0max", d0Max != null ? Math.round(d0Max) : temp);
+            snap.put("d0min", d0Min != null ? Math.round(d0Min) : temp);
 
             prefs.edit().putString(KEY_CACHED_JSON, snap.toString()).apply();
             renderSnapshot(appCtx, manager, widgetId, opts, snap);

@@ -139,44 +139,64 @@ export default function DaysPage({
                   />
                 </div>
 
-                {/* Compact hourly scroll table */}
-                <div className="flex gap-2 overflow-x-auto pb-1">
-                  {dayHours.map((h) => {
-                    const rainBadge =
-                      h.rainProb !== null
-                        ? `${formatNumber(h.rainProb, { bengali: bengaliNumerals })}%`
-                        : `${formatNumber(h.rainVotes, { bengali: bengaliNumerals })}/${formatNumber(h.rainModelCount, { bengali: bengaliNumerals })}`;
-                    return (
-                      <div
-                        key={h.time}
-                        className="shrink-0 w-[86px] rounded-xl bg-slate-50 dark:bg-river-900/70 border border-slate-200/70 dark:border-slate-700/60 p-2 text-center text-xs"
-                      >
-                        <p className="font-medium text-slate-600 dark:text-slate-300">
-                          {formatHourLabel(h.time, lang, bengaliNumerals)}
-                        </p>
-                        <WeatherGlyph
-                          code={h.weatherCode}
-                          isDay={h.isDay}
-                          className="w-8 h-8 mx-auto my-1"
-                        />
-                        <p className="font-bold text-slate-900 dark:text-white">
-                          {formatTemp(h.temperature, tempUnit, bengaliNumerals)}
-                        </p>
-                        <p className="text-[11px] text-sky-700 dark:text-sky-300">
-                          💧 {rainBadge}
-                        </p>
-                        {h.precipitationMm !== null && h.precipitationMm >= 0.1 && (
-                          <p className="text-[10px] text-slate-500">
-                            {formatNumber(h.precipitationMm, {
-                              bengali: bengaliNumerals,
-                              decimals: 1
-                            })}{' '}
-                            {t(lang, 'units.mm')}
-                          </p>
-                        )}
-                      </div>
-                    );
-                  })}
+                {/* Clean Readable 24-Hour Weather Table */}
+                <div className="overflow-x-auto rounded-2xl border border-slate-200/70 dark:border-white/10">
+                  <table className="w-full text-left border-collapse text-xs">
+                    <thead className="bg-slate-50 dark:bg-river-900/80 text-[11px] font-semibold text-slate-500 dark:text-slate-400">
+                      <tr>
+                        <th className="py-2 px-2.5">{lang === 'bn' ? 'সময়' : 'Time'}</th>
+                        <th className="py-2 px-1.5 text-center">{lang === 'bn' ? 'অবস্থা' : 'Sky'}</th>
+                        <th className="py-2 px-1.5 text-right">{lang === 'bn' ? 'তাপ' : 'Temp'}</th>
+                        <th className="py-2 px-1.5 text-right">{lang === 'bn' ? 'অনুভূত' : 'Feels'}</th>
+                        <th className="py-2 px-1.5 text-center">{lang === 'bn' ? 'বৃষ্টি' : 'Rain'}</th>
+                        <th className="py-2 px-2.5 text-right">{lang === 'bn' ? 'বাতাস' : 'Wind'}</th>
+                      </tr>
+                    </thead>
+                    <tbody className="divide-y divide-slate-100 dark:divide-white/10">
+                      {dayHours.map((h) => {
+                        const rainBadge =
+                          h.rainProb !== null
+                            ? `${formatNumber(h.rainProb, { bengali: bengaliNumerals })}%`
+                            : `${formatNumber(h.rainVotes, { bengali: bengaliNumerals })}/${formatNumber(h.rainModelCount, { bengali: bengaliNumerals })}`;
+                        const mmText =
+                          h.precipitationMm !== null && h.precipitationMm >= 0.1
+                            ? ` (${formatNumber(h.precipitationMm, { bengali: bengaliNumerals, decimals: 1 })})`
+                            : '';
+                        return (
+                          <tr
+                            key={h.time}
+                            className="hover:bg-slate-50/70 dark:hover:bg-white/5"
+                          >
+                            <td className="py-2 px-2.5 font-medium text-slate-700 dark:text-slate-200 whitespace-nowrap">
+                              {formatHourLabel(h.time, lang, bengaliNumerals)}
+                            </td>
+                            <td className="py-1.5 px-1.5 text-center">
+                              <WeatherGlyph
+                                code={h.weatherCode}
+                                isDay={h.isDay}
+                                className="w-7 h-7 mx-auto"
+                              />
+                            </td>
+                            <td className="py-2 px-1.5 text-right font-bold text-slate-900 dark:text-white tabular-nums whitespace-nowrap">
+                              {formatTemp(h.temperature, tempUnit, bengaliNumerals)}
+                            </td>
+                            <td className="py-2 px-1.5 text-right text-slate-600 dark:text-slate-300 tabular-nums whitespace-nowrap">
+                              {formatTemp(h.apparentTemp, tempUnit, bengaliNumerals)}
+                            </td>
+                            <td className="py-2 px-1.5 text-center text-sky-700 dark:text-sky-300 whitespace-nowrap">
+                              {rainBadge}
+                              {mmText}
+                            </td>
+                            <td className="py-2 px-2.5 text-right text-slate-600 dark:text-slate-300 tabular-nums whitespace-nowrap">
+                              {h.windSpeed !== null
+                                ? `${formatNumber(h.windSpeed, { bengali: bengaliNumerals })}`
+                                : '—'}
+                            </td>
+                          </tr>
+                        );
+                      })}
+                    </tbody>
+                  </table>
                 </div>
               </div>
             )}

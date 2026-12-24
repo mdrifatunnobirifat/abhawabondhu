@@ -234,10 +234,10 @@ export function CurrentCard({
         })}
       </div>
 
-      {/* 4. Ambient Gradient 3-Day Forecast List (inspired by bottom-left mockup screen) */}
+      {/* 4. Readable 3-Day Forecast Table */}
       {threeDays.length > 0 && (
-        <div className="rounded-3xl light-ambient-forecast-card dark:ambient-forecast-card border border-slate-200/80 dark:border-white/10 p-4 shadow-md space-y-1">
-          <div className="flex items-center justify-between mb-2">
+        <div className="rounded-3xl light-ambient-forecast-card dark:ambient-forecast-card border border-slate-200/80 dark:border-white/10 p-4 shadow-md">
+          <div className="flex items-center justify-between mb-2.5">
             <h2 className="text-sm font-bold text-slate-900 dark:text-white flex items-center gap-2">
               <span aria-hidden="true">📅</span>
               <span>{t(lang, 'days.title')}</span>
@@ -247,67 +247,78 @@ export function CurrentCard({
             </span>
           </div>
 
-          <div className="divide-y divide-slate-200/60 dark:divide-white/10">
-            {threeDays.map((d, idx) => {
-              const dayHours = allHours.filter((h) => getDateFromIso(h.time) === d.date);
-              const maxT = weightedMean(d.temperature_2m_max);
-              const minT = weightedMean(d.temperature_2m_min);
-              const rainSum = medianValue(d.precipitation_sum) ?? 0;
-              const willRain =
-                rainSum >= 0.4 ||
-                dayHours.some(
-                  (h) => (h.precipitationMm ?? 0) >= 0.3 || (h.rainProb ?? 0) >= 50
-                );
-              const repCode =
-                dayHours.find((h) => h.isDay && (h.precipitationMm ?? 0) >= 0.4)
-                  ?.weatherCode ??
-                dayHours[Math.floor(dayHours.length / 2)]?.weatherCode ??
-                0;
+          <div className="overflow-x-auto">
+            <table className="w-full text-left border-collapse text-xs sm:text-sm">
+              <thead>
+                <tr className="border-b border-slate-200/80 dark:border-white/15 text-[11px] font-semibold text-slate-500 dark:text-slate-300/80">
+                  <th className="py-2 pr-2">{lang === 'bn' ? 'দিন' : 'Day'}</th>
+                  <th className="py-2 px-2 text-center">{lang === 'bn' ? 'অবস্থা' : 'Sky'}</th>
+                  <th className="py-2 px-2 text-center">{lang === 'bn' ? 'বৃষ্টি' : 'Rain'}</th>
+                  <th className="py-2 pl-2 text-right">{lang === 'bn' ? 'সর্বোচ্চ / সর্বনিম্ন' : 'High / Low'}</th>
+                </tr>
+              </thead>
+              <tbody className="divide-y divide-slate-200/60 dark:divide-white/10">
+                {threeDays.map((d, idx) => {
+                  const dayHours = allHours.filter((h) => getDateFromIso(h.time) === d.date);
+                  const maxT = weightedMean(d.temperature_2m_max);
+                  const minT = weightedMean(d.temperature_2m_min);
+                  const rainSum = medianValue(d.precipitation_sum) ?? 0;
+                  const willRain =
+                    rainSum >= 0.4 ||
+                    dayHours.some(
+                      (h) => (h.precipitationMm ?? 0) >= 0.3 || (h.rainProb ?? 0) >= 50
+                    );
+                  const repCode =
+                    dayHours.find((h) => h.isDay && (h.precipitationMm ?? 0) >= 0.4)
+                      ?.weatherCode ??
+                    dayHours[Math.floor(dayHours.length / 2)]?.weatherCode ??
+                    0;
 
-              return (
-                <button
-                  key={d.date}
-                  type="button"
-                  onClick={() => onOpenDay(d.date)}
-                  className="w-full py-2.5 flex items-center justify-between gap-2 text-left hover:bg-black/5 dark:hover:bg-white/5 rounded-xl px-1.5 transition"
-                >
-                  <div className="min-w-[82px]">
-                    <p className="text-sm font-bold text-slate-900 dark:text-white">
-                      {t(lang, dayLabelKeys[idx] ?? 'days.dayAfter')}
-                    </p>
-                    <p className="text-[10px] text-slate-500 dark:text-slate-300/75">
-                      {formatShortDate(d.date, lang, bengaliNumerals)}
-                    </p>
-                  </div>
-
-                  <div className="flex items-center gap-2 min-w-0 flex-1 justify-center">
-                    <WeatherGlyph code={repCode} isDay className="w-9 h-9 shrink-0" />
-                    <span
-                      className={`text-xs font-semibold truncate ${
-                        willRain
-                          ? 'text-sky-700 dark:text-sky-300'
-                          : 'text-emerald-700 dark:text-emerald-300'
-                      }`}
+                  return (
+                    <tr
+                      key={d.date}
+                      onClick={() => onOpenDay(d.date)}
+                      className="cursor-pointer hover:bg-black/5 dark:hover:bg-white/5 transition"
                     >
-                      {willRain
-                        ? lang === 'bn'
-                          ? `বৃষ্টি ${rainSum >= 0.5 ? `${formatNumber(rainSum, { bengali: bengaliNumerals, decimals: 0 })} মিমি` : 'সম্ভাবনা'}`
-                          : `Rain ${rainSum >= 0.5 ? `${formatNumber(rainSum, { bengali: bengaliNumerals, decimals: 0 })} mm` : 'likely'}`
-                        : lang === 'bn'
-                          ? 'বৃষ্টি নেই'
-                          : 'Dry'}
-                    </span>
-                  </div>
-
-                  <p className="text-base sm:text-lg font-bold text-slate-900 dark:text-white tabular-nums shrink-0">
-                    {formatTemp(maxT, tempUnit, bengaliNumerals)}
-                    <span className="text-slate-400 dark:text-slate-300/60 font-normal text-sm">
-                      {' '}/ {formatTemp(minT, tempUnit, bengaliNumerals)}
-                    </span>
-                  </p>
-                </button>
-              );
-            })}
+                      <td className="py-2.5 pr-2">
+                        <p className="font-bold text-slate-900 dark:text-white leading-tight">
+                          {t(lang, dayLabelKeys[idx] ?? 'days.dayAfter')}
+                        </p>
+                        <p className="text-[10px] text-slate-500 dark:text-slate-300/75">
+                          {formatShortDate(d.date, lang, bengaliNumerals)}
+                        </p>
+                      </td>
+                      <td className="py-2.5 px-2 text-center">
+                        <WeatherGlyph code={repCode} isDay className="w-8 h-8 mx-auto" />
+                      </td>
+                      <td className="py-2.5 px-2 text-center whitespace-nowrap">
+                        <span
+                          className={`inline-block rounded-full px-2 py-0.5 text-[11px] font-semibold ${
+                            willRain
+                              ? 'bg-sky-500/15 text-sky-700 dark:text-sky-300'
+                              : 'bg-emerald-500/15 text-emerald-700 dark:text-emerald-300'
+                          }`}
+                        >
+                          {willRain
+                            ? lang === 'bn'
+                              ? `${rainSum >= 0.5 ? `${formatNumber(rainSum, { bengali: bengaliNumerals, decimals: 0 })} মিমি` : 'হবে'}`
+                              : `${rainSum >= 0.5 ? `${formatNumber(rainSum, { bengali: bengaliNumerals, decimals: 0 })} mm` : 'Likely'}`
+                            : lang === 'bn'
+                              ? 'নেই'
+                              : 'Dry'}
+                        </span>
+                      </td>
+                      <td className="py-2.5 pl-2 text-right font-bold text-slate-900 dark:text-white tabular-nums whitespace-nowrap">
+                        {formatTemp(maxT, tempUnit, bengaliNumerals)}
+                        <span className="text-slate-400 dark:text-slate-300/60 font-normal">
+                          {' '}/ {formatTemp(minT, tempUnit, bengaliNumerals)}
+                        </span>
+                      </td>
+                    </tr>
+                  );
+                })}
+              </tbody>
+            </table>
           </div>
         </div>
       )}
