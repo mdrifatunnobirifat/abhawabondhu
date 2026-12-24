@@ -4,6 +4,13 @@ import { getDistrictById, useLocationsStore } from '../store/locations';
 import { clearWeatherCache } from '../store/cache';
 import { BMD_OFFICIAL_URL } from '../core/thresholds';
 import { buildIosScriptableCode } from '../utils/widgetExport';
+import {
+  checkForAppUpdate,
+  CURRENT_APP_VERSION,
+  CURRENT_COMMIT_SHA,
+  isUpdateAvailable,
+  type RemoteVersionInfo
+} from '../utils/appUpdate';
 import { t } from '../i18n';
 import { ExternalIcon } from '../components/Icons';
 
@@ -12,13 +19,17 @@ interface Props {
   onOpenWidget: () => void;
   canInstallPwa: boolean;
   onInstallPwa: () => void;
+  availableUpdate: RemoteVersionInfo | null;
+  onUpdateFound: (info: RemoteVersionInfo | null) => void;
 }
 
 export function SettingsPage({
   onCacheCleared,
   onOpenWidget,
   canInstallPwa,
-  onInstallPwa
+  onInstallPwa,
+  availableUpdate,
+  onUpdateFound
 }: Props) {
   const {
     lang,
@@ -41,6 +52,24 @@ export function SettingsPage({
 
   const [clearedMsg, setClearedMsg] = useState(false);
   const [copiedKey, setCopiedKey] = useState<'url' | 'script' | null>(null);
+  const [updateCheckStatus, setUpdateCheckStatus] = useState<
+    'idle' | 'checking' | 'latest' | 'found' | 'error'
+  >('idle');
+
+  const handleCheckUpdate = async () => {
+    setUpdateCheckStatus('checking');
+    const remote = await checkForAppUpdate();
+    if (!remote) {
+      setUpdateCheckStatus('error');
+      return;
+    }
+    if (isUpdateAvailable(remote)) {
+      onUpdateFound(remote);
+      setUpdateCheckStatus('found');
+    } else {
+      setUpdateCheckStatus('latest');
+    }
+  };
 
   const widgetUrl = `${window.location.origin}/?view=widget`;
 
@@ -196,9 +225,62 @@ export function SettingsPage({
 
         <p className="text-[11px] text-slate-500 dark:text-slate-400">
           {lang === 'bn'
-            ? 'Android-এ আসল হোম-স্ক্রিন উইজেট পেতে এই প্রজেক্টে Capacitor + Kotlin AppWidget যুক্ত করা হয়েছে (APK বিল্ড গাইড README.md-এ আছে)।'
-            : 'For a native Android home-screen widget, Capacitor + Kotlin AppWidget is included (see README.md for APK build steps).'}
+            ? 'Android-এ আসল হোম-স্ক্রিন উইজেট পেতে এই প্রজেক্টে Capacitor + AppWidget যুক্ত করা হয়েছে।'
+            : 'For a native Android home-screen widget, Capacitor + AppWidget is included.'}
         </p>
+      </div>
+
+      {/* App Version & Auto-Update from GitHub */}
+      <div className="rounded-3xl bg-white dark:bg-river-800 border border-slate-200/80 dark:border-white/10 p-4 shadow-md space-y-3">
+        <div className="flex items-center justify-between gap-2">
+          <div>
+            <h3 className="font-bold text-slate-900 dark:text-white text-sm sm:text-base">
+              {lang === 'bn' ? '🔄 অ্যাপ আপডেট (GitHub)' : '🔄 App Updates (GitHub)'}
+            </h3>
+            <p className="text-xs text-slate-500 dark:text-slate-400">
+              {lang === 'bn'
+                ? `বর্তমান ভার্সন: v${CURRENT_APP_VERSION} (${CURRENT_COMMIT_SHA})`
+                : `Installed version: v${CURRENT_APP_VERSION} (${CURRENT_COMMIT_SHA})`}
+            </p>
+          </div>
+          <button
+            type="button"
+            onClick={handleCheckUpdate}
+            disabled={updateCheckStatus === 'checking'}
+            className="min-h-[40px] rounded-full bg-slate-100 dark:bg-river-900 border border-slate-300 dark:border-white/15 px-3.5 text-xs font-semibold text-slate-800 dark:text-slate-100 disabled:opacity-60"
+          >
+            {updateCheckStatus === 'checking'
+              ? lang === 'bn' ? 'চেক হচ্ছে...' : 'Checking...'
+              : lang === 'bn' ? 'আপডেট চেক করুন' : 'Check updates'}
+          </button>
+        </div>
+
+        {updateCheckStatus === 'latest' && (
+          <p className="text-xs font-medium text-emerald-700 dark:text-emerald-300">
+            {lang === 'bn'
+              ? '✓ আপনার অ্যাপটি সর্বশেষ ভার্সনে আছে।'
+              : '✓ You are on the latest version.'}
+          </p>
+        )}
+        {updateCheckStatus === 'error' && (
+          <p className="text-xs font-medium text-amber-700 dark:text-amber-300">
+            {lang === 'bn'
+              ? 'আপডেট তথ্য আনা যায়নি। ইন্টারনেট সংযোগ পরীক্ষা করুন।'
+              : 'Could not check for updates. Check your connection.'}
+          </p>
+        )}
+        {availableUpdate && (
+          <a
+            href={availableUpdate.apkUrl}
+            target="_blank"
+            rel="noopener noreferrer"
+            className="cta-gold-pill inline-flex items-center justify-center w-full min-h-[42px] rounded-full text-xs font-bold text-slate-950"
+          >
+            {lang === 'bn'
+              ? `নতুন ভার্সন v${availableUpdate.version} ডাউনলোড ও আপডেট করুন ↓`
+              : `Download & Update v${availableUpdate.version} ↓`}
+          </a>
+        )}
       </div>
 
       {/* About & Attribution */}

@@ -11,6 +11,7 @@ import { formatRelativeAge, getDhakaNowIsoHour } from './i18n/numerals';
 import { CurrentCard } from './components/CurrentCard';
 import { CropAdviceCard } from './components/CropAdviceCard';
 import { AlertBanner } from './components/AlertBanner';
+import { UpdateBanner } from './components/UpdateBanner';
 import { WindowCard } from './components/WindowCard';
 import { LocationPicker } from './components/LocationPicker';
 import { BottomNav } from './components/BottomNav';
@@ -19,6 +20,11 @@ import { PinIcon, RefreshIcon, GpsIcon } from './components/Icons';
 import { reverseGeocode } from './api/reverseGeocode';
 import { isInsideBangladesh } from './core/geo';
 import { syncLocationToNativeWidget } from './utils/nativeWidget';
+import {
+  checkForAppUpdate,
+  isUpdateAvailable,
+  type RemoteVersionInfo
+} from './utils/appUpdate';
 
 // Lazy-load heavier chart, comparison & widget views to keep initial JS lean
 const DaysPage = lazy(() => import('./components/DayCard'));
@@ -40,6 +46,7 @@ export default function App() {
     }
   });
   const [installPrompt, setInstallPrompt] = useState<BeforeInstallPromptEvent | null>(null);
+  const [availableUpdate, setAvailableUpdate] = useState<RemoteVersionInfo | null>(null);
   const [selectedDayDate, setSelectedDayDate] = useState<string | null>(null);
   const [pickerOpen, setPickerOpen] = useState(false);
   const [nowMs, setNowMs] = useState(() => Date.now());
@@ -81,6 +88,20 @@ export default function App() {
     };
     window.addEventListener('beforeinstallprompt', handler);
     return () => window.removeEventListener('beforeinstallprompt', handler);
+  }, []);
+
+  // Automatically check GitHub Releases for newer APK builds when online
+  useEffect(() => {
+    let cancelled = false;
+    checkForAppUpdate().then((remote) => {
+      if (cancelled || !remote) return;
+      if (isUpdateAvailable(remote)) {
+        setAvailableUpdate(remote);
+      }
+    });
+    return () => {
+      cancelled = true;
+    };
   }, []);
 
   const handleInstallPwa = async () => {
@@ -282,6 +303,15 @@ export default function App() {
       </header>
 
       <main className="mx-auto max-w-lg px-4 pt-3 pb-safe-nav space-y-4">
+        {availableUpdate && (
+          <UpdateBanner
+            update={availableUpdate}
+            lang={lang}
+            bengaliNumerals={bengaliNumerals}
+            onDismiss={() => setAvailableUpdate(null)}
+          />
+        )}
+
         {gpsToast && (
           <div className="rounded-xl bg-amber-50 dark:bg-amber-950/40 border border-amber-200 dark:border-amber-800 px-3.5 py-2 text-xs font-medium text-amber-900 dark:text-amber-200">
             {gpsToast}
@@ -294,6 +324,8 @@ export default function App() {
             onOpenWidget={() => setWidgetMode(true)}
             canInstallPwa={Boolean(installPrompt)}
             onInstallPwa={handleInstallPwa}
+            availableUpdate={availableUpdate}
+            onUpdateFound={setAvailableUpdate}
           />
         ) : weather.loading && !weather.forecast ? (
           <SkeletonLoader />
