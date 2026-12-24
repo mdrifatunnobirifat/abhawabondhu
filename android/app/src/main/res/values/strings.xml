@@ -1,0 +1,7 @@
+<?xml version='1.0' encoding='utf-8'?>
+<resources>
+    <string name="app_name">আবহাওয়া বন্ধু</string>
+    <string name="title_activity_main">আবহাওয়া বন্ধু</string>
+    <string name="package_name">bd.abhawabondhu.app</string>
+    <string name="custom_url_scheme">bd.abhawabondhu.app</string>
+</resources>

@@ -1,0 +1,76 @@
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+@layer base {
+  html {
+    font-family: 'Hind Siliguri', 'Noto Sans Bengali', system-ui, -apple-system, sans-serif;
+    line-height: 1.6;
+    -webkit-tap-highlight-color: transparent;
+  }
+
+  html.large-text {
+    font-size: 18px;
+  }
+
+  body {
+    min-height: 100dvh;
+    overflow-x: hidden;
+  }
+
+  /* Generous Bengali line-height so conjuncts never clip */
+  p, span, h1, h2, h3, button, a, label {
+    line-height: 1.55;
+  }
+}
+
+/* Signature mockup gradients */
+.pill-active-gradient {
+  background: linear-gradient(180deg, #ffb443 0%, #c88e74 34%, #6a72d4 72%, #3a7ef6 100%);
+  box-shadow: 0 10px 24px -6px rgba(58, 126, 246, 0.45), 0 4px 12px -4px rgba(255, 180, 67, 0.35);
+}
+
+.cta-gold-pill {
+  background: linear-gradient(90deg, #ffde59 0%, #ffb43a 60%, #ff981a 100%);
+  box-shadow: 0 8px 22px -6px rgba(255, 174, 43, 0.55);
+}
+
+.ambient-forecast-card {
+  background:
+    radial-gradient(ellipse 80% 70% at 0% 45%, rgba(255, 170, 60, 0.22), transparent 60%),
+    radial-gradient(ellipse 85% 75% at 100% 25%, rgba(99, 102, 241, 0.26), transparent 65%),
+    #242a38;
+}
+
+.light-ambient-forecast-card {
+  background:
+    radial-gradient(ellipse 80% 70% at 0% 45%, rgba(251, 191, 36, 0.14), transparent 60%),
+    radial-gradient(ellipse 85% 75% at 100% 25%, rgba(99, 102, 241, 0.14), transparent 65%),
+    #ffffff;
+}
+
+/* Smooth horizontal pill scrolling */
+.no-scrollbar::-webkit-scrollbar {
+  display: none;
+}
+.no-scrollbar {
+  -ms-overflow-style: none;
+  scrollbar-width: none;
+}
+
+/* Smooth safe-area bottom nav padding */
+.pb-safe-nav {
+  padding-bottom: calc(5.2rem + env(safe-area-inset-bottom, 0px));
+}
+
+.safe-bottom {
+  padding-bottom: env(safe-area-inset-bottom, 0px);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+  }
+}
