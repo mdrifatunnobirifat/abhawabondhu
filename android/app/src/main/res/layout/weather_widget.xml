@@ -3,12 +3,12 @@
     android:id="@+id/widget_root"
     android:layout_width="match_parent"
     android:layout_height="match_parent"
-    android:background="@drawable/widget_bg"
+    android:background="@drawable/widget_bg_sky"
     android:orientation="vertical"
-    android:padding="13dp"
+    android:padding="14dp"
     android:gravity="center_vertical">
 
-    <!-- Top Row: Location + Agreement Pill + Reload Button -->
+    <!-- Top Row: Location + Model Agreement Pill + Circular Reload Button -->
     <LinearLayout
         android:layout_width="match_parent"
         android:layout_height="wrap_content"
@@ -20,9 +20,9 @@
             android:layout_width="0dp"
             android:layout_height="wrap_content"
             android:layout_weight="1"
-            android:text="ঢাকা"
-            android:textColor="#FFD466"
-            android:textSize="13sp"
+            android:text="📍 ঢাকা"
+            android:textColor="#0F2548"
+            android:textSize="14sp"
             android:textStyle="bold"
             android:singleLine="true"
             android:ellipsize="end" />
@@ -32,47 +32,47 @@
             android:layout_width="wrap_content"
             android:layout_height="wrap_content"
             android:layout_marginEnd="6dp"
-            android:background="@drawable/widget_pill"
-            android:paddingStart="8dp"
-            android:paddingEnd="8dp"
-            android:paddingTop="3dp"
-            android:paddingBottom="3dp"
-            android:text="মডেল মিল --"
-            android:textColor="#E2E8F0"
-            android:textSize="10sp"
+            android:background="@drawable/widget_pill_light"
+            android:paddingStart="10dp"
+            android:paddingEnd="10dp"
+            android:paddingTop="4dp"
+            android:paddingBottom="4dp"
+            android:text="মিল --%"
+            android:textColor="#0F2548"
+            android:textSize="11sp"
             android:textStyle="bold" />
 
         <TextView
             android:id="@+id/widget_refresh"
             android:layout_width="34dp"
             android:layout_height="34dp"
-            android:background="@drawable/widget_pill"
+            android:background="@drawable/widget_pill_light"
             android:gravity="center"
             android:text="↻"
-            android:textColor="#FFFFFF"
-            android:textSize="17sp"
+            android:textColor="#0F2548"
+            android:textSize="18sp"
             android:textStyle="bold" />
     </LinearLayout>
 
-    <!-- Hero Row: 3D Weather Icon + Temp + Verdict Pill -->
+    <!-- Hero Row: 3D Icon + Big Dark Navy Temp | HUGE Prominent Rain Status Pill -->
     <LinearLayout
         android:layout_width="match_parent"
         android:layout_height="wrap_content"
-        android:layout_marginTop="4dp"
+        android:layout_marginTop="6dp"
         android:orientation="horizontal"
         android:gravity="center_vertical">
 
         <ImageView
             android:id="@+id/widget_icon"
-            android:layout_width="54dp"
-            android:layout_height="54dp"
+            android:layout_width="56dp"
+            android:layout_height="56dp"
             android:contentDescription="Weather icon"
-            android:src="@drawable/ic_wx_sun" />
+            android:src="@drawable/ic_wx_cloud_sun" />
 
         <LinearLayout
             android:layout_width="wrap_content"
             android:layout_height="wrap_content"
-            android:layout_marginStart="8dp"
+            android:layout_marginStart="6dp"
             android:orientation="vertical">
 
             <TextView
@@ -80,7 +80,7 @@
                 android:layout_width="wrap_content"
                 android:layout_height="wrap_content"
                 android:text="--°C"
-                android:textColor="#FFFFFF"
+                android:textColor="#0F2548"
                 android:textSize="32sp"
                 android:textStyle="bold"
                 android:includeFontPadding="false" />
@@ -90,8 +90,9 @@
                 android:layout_width="wrap_content"
                 android:layout_height="wrap_content"
                 android:text="আবহাওয়া বন্ধু"
-                android:textColor="#CBD5E1"
+                android:textColor="#475569"
                 android:textSize="11sp"
+                android:textStyle="bold"
                 android:singleLine="true" />
         </LinearLayout>
 
@@ -99,22 +100,22 @@
             android:layout_width="0dp"
             android:layout_height="wrap_content"
             android:layout_weight="1"
-            android:layout_marginStart="8dp"
+            android:layout_marginStart="10dp"
             android:orientation="vertical"
-            android:gravity="end">
+            android:gravity="center_horizontal">
 
             <TextView
                 android:id="@+id/widget_verdict"
                 android:layout_width="wrap_content"
                 android:layout_height="wrap_content"
                 android:background="@drawable/widget_verdict_dry"
-                android:paddingStart="9dp"
-                android:paddingEnd="9dp"
-                android:paddingTop="4dp"
-                android:paddingBottom="4dp"
-                android:text="তথ্য আসছে..."
-                android:textColor="#A7F3D0"
-                android:textSize="11sp"
+                android:paddingStart="14dp"
+                android:paddingEnd="14dp"
+                android:paddingTop="8dp"
+                android:paddingBottom="8dp"
+                android:text="☀ বৃষ্টি হবে না"
+                android:textColor="#FFFFFF"
+                android:textSize="15sp"
                 android:textStyle="bold"
                 android:singleLine="true" />
 
@@ -122,19 +123,21 @@
                 android:id="@+id/widget_feels"
                 android:layout_width="wrap_content"
                 android:layout_height="wrap_content"
-                android:layout_marginTop="3dp"
-                android:text="অনুভূত --°"
-                android:textColor="#CBD5E1"
-                android:textSize="10sp" />
+                android:layout_marginTop="4dp"
+                android:text="অনুভূত --°C"
+                android:textColor="#0F2548"
+                android:textSize="10sp"
+                android:textStyle="bold"
+                android:singleLine="true" />
         </LinearLayout>
     </LinearLayout>
 
-    <!-- Metrics Pill Row (hidden when resized very short) -->
+    <!-- Frosted Pill Metrics Row -->
     <LinearLayout
         android:id="@+id/widget_metrics_row"
         android:layout_width="match_parent"
         android:layout_height="wrap_content"
-        android:layout_marginTop="8dp"
+        android:layout_marginTop="10dp"
         android:orientation="horizontal"
         android:gravity="center_vertical">
 
@@ -143,14 +146,15 @@
             android:layout_width="0dp"
             android:layout_height="wrap_content"
             android:layout_weight="1"
-            android:layout_marginEnd="4dp"
-            android:background="@drawable/widget_pill"
+            android:layout_marginEnd="6dp"
+            android:background="@drawable/widget_pill_light"
             android:gravity="center"
-            android:paddingTop="4dp"
-            android:paddingBottom="4dp"
+            android:paddingTop="5dp"
+            android:paddingBottom="5dp"
             android:text="💧 --%"
-            android:textColor="#E2E8F0"
+            android:textColor="#0F2548"
             android:textSize="10sp"
+            android:textStyle="bold"
             android:singleLine="true" />
 
         <TextView
@@ -158,14 +162,15 @@
             android:layout_width="0dp"
             android:layout_height="wrap_content"
             android:layout_weight="1"
-            android:layout_marginEnd="4dp"
-            android:background="@drawable/widget_pill"
+            android:layout_marginEnd="6dp"
+            android:background="@drawable/widget_pill_light"
             android:gravity="center"
-            android:paddingTop="4dp"
-            android:paddingBottom="4dp"
+            android:paddingTop="5dp"
+            android:paddingBottom="5dp"
             android:text="💨 --"
-            android:textColor="#E2E8F0"
+            android:textColor="#0F2548"
             android:textSize="10sp"
+            android:textStyle="bold"
             android:singleLine="true" />
 
         <TextView
@@ -173,50 +178,49 @@
             android:layout_width="0dp"
             android:layout_height="wrap_content"
             android:layout_weight="1"
-            android:background="@drawable/widget_pill"
+            android:background="@drawable/widget_pill_light"
             android:gravity="center"
-            android:paddingTop="4dp"
-            android:paddingBottom="4dp"
+            android:paddingTop="5dp"
+            android:paddingBottom="5dp"
             android:text="AQI --"
-            android:textColor="#FDE68A"
+            android:textColor="#0F2548"
             android:textSize="10sp"
             android:textStyle="bold"
             android:singleLine="true" />
     </LinearLayout>
 
-    <!-- 3-Day Compact Forecast Row (shown on 4x3+ or taller sizes) -->
+    <!-- Soft Cloud 3-Day Forecast Cards -->
     <LinearLayout
         android:id="@+id/widget_days_row"
         android:layout_width="match_parent"
         android:layout_height="wrap_content"
-        android:layout_marginTop="8dp"
+        android:layout_marginTop="10dp"
         android:orientation="horizontal"
         android:gravity="center_vertical">
 
-        <!-- Day 1: Today -->
         <LinearLayout
             android:layout_width="0dp"
             android:layout_height="wrap_content"
             android:layout_weight="1"
-            android:layout_marginEnd="4dp"
-            android:background="@drawable/widget_day_chip"
+            android:layout_marginEnd="6dp"
+            android:background="@drawable/widget_day_card_light"
             android:orientation="vertical"
             android:gravity="center"
-            android:padding="5dp">
+            android:padding="7dp">
 
             <TextView
                 android:id="@+id/day0_name"
                 android:layout_width="wrap_content"
                 android:layout_height="wrap_content"
                 android:text="আজ"
-                android:textColor="#FFD466"
-                android:textSize="10sp"
+                android:textColor="#0F2548"
+                android:textSize="11sp"
                 android:textStyle="bold" />
 
             <ImageView
                 android:id="@+id/day0_icon"
-                android:layout_width="24dp"
-                android:layout_height="24dp"
+                android:layout_width="28dp"
+                android:layout_height="28dp"
                 android:contentDescription="Today"
                 android:src="@drawable/ic_wx_sun" />
 
@@ -225,86 +229,84 @@
                 android:layout_width="wrap_content"
                 android:layout_height="wrap_content"
                 android:text="--° / --°"
-                android:textColor="#FFFFFF"
-                android:textSize="10sp"
+                android:textColor="#0F2548"
+                android:textSize="11sp"
                 android:textStyle="bold" />
         </LinearLayout>
 
-        <!-- Day 2: Tomorrow -->
         <LinearLayout
             android:layout_width="0dp"
             android:layout_height="wrap_content"
             android:layout_weight="1"
-            android:layout_marginEnd="4dp"
-            android:background="@drawable/widget_day_chip"
+            android:layout_marginEnd="6dp"
+            android:background="@drawable/widget_day_card_light"
             android:orientation="vertical"
             android:gravity="center"
-            android:padding="5dp">
+            android:padding="7dp">
 
             <TextView
                 android:id="@+id/day1_name"
                 android:layout_width="wrap_content"
                 android:layout_height="wrap_content"
                 android:text="আগামীকাল"
-                android:textColor="#CBD5E1"
-                android:textSize="10sp"
+                android:textColor="#0F2548"
+                android:textSize="11sp"
                 android:textStyle="bold" />
 
             <ImageView
                 android:id="@+id/day1_icon"
-                android:layout_width="24dp"
-                android:layout_height="24dp"
+                android:layout_width="28dp"
+                android:layout_height="28dp"
                 android:contentDescription="Tomorrow"
-                android:src="@drawable/ic_wx_cloud_sun" />
+                android:src="@drawable/ic_wx_sun" />
 
             <TextView
                 android:id="@+id/day1_temp"
                 android:layout_width="wrap_content"
                 android:layout_height="wrap_content"
                 android:text="--° / --°"
-                android:textColor="#FFFFFF"
-                android:textSize="10sp"
+                android:textColor="#0F2548"
+                android:textSize="11sp"
                 android:textStyle="bold" />
         </LinearLayout>
 
-        <!-- Day 3: Day After -->
         <LinearLayout
             android:layout_width="0dp"
             android:layout_height="wrap_content"
             android:layout_weight="1"
-            android:background="@drawable/widget_day_chip"
+            android:background="@drawable/widget_day_card_light"
             android:orientation="vertical"
             android:gravity="center"
-            android:padding="5dp">
+            android:padding="7dp">
 
             <TextView
                 android:id="@+id/day2_name"
                 android:layout_width="wrap_content"
                 android:layout_height="wrap_content"
                 android:text="পরশু"
-                android:textColor="#CBD5E1"
-                android:textSize="10sp"
+                android:textColor="#0F2548"
+                android:textSize="11sp"
                 android:textStyle="bold" />
 
             <ImageView
                 android:id="@+id/day2_icon"
-                android:layout_width="24dp"
-                android:layout_height="24dp"
+                android:layout_width="28dp"
+                android:layout_height="28dp"
                 android:contentDescription="Day after"
-                android:src="@drawable/ic_wx_sun" />
+                android:src="@drawable/ic_wx_cloud_sun" />
 
             <TextView
                 android:id="@+id/day2_temp"
                 android:layout_width="wrap_content"
                 android:layout_height="wrap_content"
                 android:text="--° / --°"
-                android:textColor="#FFFFFF"
-                android:textSize="10sp"
+                android:textColor="#0F2548"
+                android:textSize="11sp"
                 android:textStyle="bold" />
         </LinearLayout>
     </LinearLayout>
 
-    <!-- Bottom Status Timestamp -->
+    <!-- Bottom Updated Timestamp -->
     <TextView
         android:id="@+id/widget_updated"
         android:layout_width="match_parent"
@@ -312,6 +314,7 @@
         android:layout_marginTop="5dp"
         android:gravity="end"
         android:text=""
-        android:textColor="#94A3B8"
-        android:textSize="9sp" />
+        android:textColor="#475569"
+        android:textSize="10sp"
+        android:textStyle="bold" />
 </LinearLayout>

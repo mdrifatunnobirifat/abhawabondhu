@@ -36,12 +36,15 @@ public class WeatherWidgetProvider extends AppWidgetProvider {
     public static final String KEY_LON = "lon";
     public static final String KEY_LABEL = "label";
     public static final String KEY_IS_BN = "is_bn";
+    public static final String KEY_CACHED_JSON = "cached_snapshot_v2";
     public static final String ACTION_REFRESH = "bd.abhawabondhu.app.ACTION_WIDGET_REFRESH";
 
     private static final String[] BN_DIGITS = {"০","১","২","৩","৪","৫","৬","৭","৮","৯"};
     private static final String[] MODELS = {"ecmwf_ifs025", "icon_seamless", "gfs_seamless"};
     private static final double[] WEIGHTS = {0.45, 0.30, 0.25};
     private static final ExecutorService EXECUTOR = Executors.newSingleThreadExecutor();
+
+    private enum WidgetMode { HERO, COMPACT, BANNER }
 
     @Override
     public void onUpdate(Context context, AppWidgetManager manager, int[] appWidgetIds) {
@@ -66,7 +69,17 @@ public class WeatherWidgetProvider extends AppWidgetProvider {
             Bundle newOptions
     ) {
         super.onAppWidgetOptionsChanged(context, manager, appWidgetId, newOptions);
-        applyCachedOrFetch(context, manager, appWidgetId, newOptions);
+        final Context appCtx = context.getApplicationContext();
+        // Immediately re-render cached data in the newly resized layout (4x1 / 2x2 / 4x2)!
+        renderCached(appCtx, manager, appWidgetId, newOptions);
+        final PendingResult pending = goAsync();
+        EXECUTOR.execute(() -> {
+            try {
+                fetchAndRender(appCtx, manager, appWidgetId);
+            } finally {
+                pending.finish();
+            }
+        });
     }
 
     @Override
@@ -83,13 +96,21 @@ public class WeatherWidgetProvider extends AppWidgetProvider {
                     ? new int[]{singleId}
                     : manager.getAppWidgetIds(new ComponentName(appCtx, WeatherWidgetProvider.class));
 
-            // Instant visual feedback so the user sees the reload button respond immediately!
             SharedPreferences prefs = appCtx.getSharedPreferences(PREFS_NAME, Context.MODE_PRIVATE);
             boolean isBn = prefs.getBoolean(KEY_IS_BN, true);
             for (int id : targetIds) {
-                RemoteViews busy = new RemoteViews(appCtx.getPackageName(), R.layout.weather_widget);
+                Bundle opts = manager.getAppWidgetOptions(id);
+                WidgetMode mode = detectMode(opts);
+                int layoutId = mode == WidgetMode.BANNER
+                        ? R.layout.weather_widget_banner
+                        : mode == WidgetMode.COMPACT
+                        ? R.layout.weather_widget_compact
+                        : R.layout.weather_widget;
+                RemoteViews busy = new RemoteViews(appCtx.getPackageName(), layoutId);
                 busy.setTextViewText(R.id.widget_updated, isBn ? "↻ আপডেট হচ্ছে..." : "↻ Updating...");
-                busy.setTextViewText(R.id.widget_refresh, "…");
+                if (mode != WidgetMode.BANNER) {
+                    busy.setTextViewText(R.id.widget_refresh, "…");
+                }
                 attachClicks(appCtx, busy, id);
                 manager.partiallyUpdateAppWidget(id, busy);
             }
@@ -121,26 +142,13 @@ public class WeatherWidgetProvider extends AppWidgetProvider {
         });
     }
 
-    private static void applyCachedOrFetch(
-            Context context,
-            AppWidgetManager manager,
-            int widgetId,
-            Bundle options
-    ) {
-        RemoteViews views = new RemoteViews(context.getPackageName(), R.layout.weather_widget);
-        applyResponsiveVisibility(views, options);
-        attachClicks(context, views, widgetId);
-        manager.partiallyUpdateAppWidget(widgetId, views);
-
-        EXECUTOR.execute(() -> fetchAndRender(context.getApplicationContext(), manager, widgetId));
-    }
-
-    private static void applyResponsiveVisibility(RemoteViews views, Bundle options) {
-        if (options == null) return;
-        int minHeight = options.getInt(AppWidgetManager.OPTION_APPWIDGET_MIN_HEIGHT, 160);
-        // Hide 3-day strip on compact heights, hide metrics row only when ultra-short
-        views.setViewVisibility(R.id.widget_days_row, minHeight >= 150 ? View.VISIBLE : View.GONE);
-        views.setViewVisibility(R.id.widget_metrics_row, minHeight >= 110 ? View.VISIBLE : View.GONE);
+    private static WidgetMode detectMode(Bundle options) {
+        if (options == null) return WidgetMode.HERO;
+        int minW = options.getInt(AppWidgetManager.OPTION_APPWIDGET_MIN_WIDTH, 300);
+        int minH = options.getInt(AppWidgetManager.OPTION_APPWIDGET_MIN_HEIGHT, 160);
+        if (minH < 105 && minW >= 200) return WidgetMode.BANNER; // 4x1 minimal banner
+        if (minW < 210) return WidgetMode.COMPACT;               // 2x2 compact square
+        return WidgetMode.HERO;                                  // 4x2 / 4x3+ hero standard
     }
 
     private static String toBnDigits(String input) {
@@ -160,7 +168,7 @@ public class WeatherWidgetProvider extends AppWidgetProvider {
         if (code >= 95) return R.drawable.ic_wx_thunder;
         if ((code >= 51 && code <= 67) || (code >= 80 && code <= 82)) return R.drawable.ic_wx_rain;
         if (code == 45 || code == 48) return R.drawable.ic_wx_fog;
-        if (code == 3) return R.drawable.ic_wx_overcast;
+        if (code == 3) return isDay ? R.drawable.ic_wx_cloud_sun : R.drawable.ic_wx_overcast;
         if (code == 1 || code == 2) return isDay ? R.drawable.ic_wx_cloud_sun : R.drawable.ic_wx_night;
         return isDay ? R.drawable.ic_wx_sun : R.drawable.ic_wx_night;
     }
@@ -287,6 +295,170 @@ public class WeatherWidgetProvider extends AppWidgetProvider {
         return (int) Math.round(Math.max(0.0, Math.min(100.0, 100.0 - tempPenalty - rainPenalty)));
     }
 
+    private static void renderCached(
+            Context appCtx,
+            AppWidgetManager manager,
+            int widgetId,
+            Bundle opts
+    ) {
+        SharedPreferences prefs = appCtx.getSharedPreferences(PREFS_NAME, Context.MODE_PRIVATE);
+        String raw = prefs.getString(KEY_CACHED_JSON, null);
+        if (raw == null) return;
+        try {
+            JSONObject snap = new JSONObject(raw);
+            renderSnapshot(appCtx, manager, widgetId, opts, snap);
+        } catch (Exception ignored) { }
+    }
+
+    private static void renderSnapshot(
+            Context appCtx,
+            AppWidgetManager manager,
+            int widgetId,
+            Bundle opts,
+            JSONObject snap
+    ) {
+        WidgetMode mode = detectMode(opts);
+        boolean isBn = snap.optBoolean("isBn", true);
+        String label = snap.optString("label", "ঢাকা");
+        long temp = snap.optLong("temp", 0);
+        long feels = snap.optLong("feels", temp);
+        long hum = snap.optLong("hum", 0);
+        long wind = snap.optLong("wind", 0);
+        long aqi = snap.optLong("aqi", -1);
+        int code = snap.optInt("code", 0);
+        boolean isDay = snap.optBoolean("isDay", true);
+        boolean willRain = snap.optBoolean("willRain", false);
+        int agreement = snap.optInt("agreement", 80);
+        String clock = snap.optString("clock", "");
+        long todayMax = snap.optLong("d0max", temp);
+        long todayMin = snap.optLong("d0min", temp);
+
+        int bgRes = willRain ? R.drawable.widget_bg_rain : R.drawable.widget_bg_sky;
+        int primaryColor = Color.parseColor(willRain ? "#FFFFFF" : "#0F2548");
+        int mutedColor = Color.parseColor(willRain ? "#E2E8F0" : "#475569");
+        String verdictText = willRain
+                ? (isBn ? "🌧 বৃষ্টি হতে পারে" : "🌧 Rain likely")
+                : (isBn ? "☀ বৃষ্টি হবে না" : "☀ No rain");
+        int verdictBg = willRain ? R.drawable.widget_verdict_rain : R.drawable.widget_verdict_dry;
+
+        RemoteViews views;
+        if (mode == WidgetMode.BANNER) {
+            views = new RemoteViews(appCtx.getPackageName(), R.layout.weather_widget_banner);
+            views.setInt(R.id.widget_root, "setBackgroundResource", bgRes);
+            views.setTextViewText(R.id.widget_location, "📍 " + label);
+            views.setTextColor(R.id.widget_location, primaryColor);
+            views.setImageViewResource(R.id.widget_icon, iconFor(code, isDay));
+            views.setTextViewText(R.id.widget_temp, num(temp, isBn) + "°C");
+            views.setTextColor(R.id.widget_temp, primaryColor);
+            views.setTextViewText(R.id.widget_verdict, verdictText);
+            views.setInt(
+                    R.id.widget_verdict_box,
+                    "setBackgroundResource",
+                    willRain ? R.drawable.widget_verdict_banner_rain : R.drawable.widget_verdict_banner_dry
+            );
+            views.setTextViewText(
+                    R.id.widget_condition,
+                    willRain
+                            ? (isBn ? "ছাতা সাথে রাখুন" : "Carry an umbrella")
+                            : (isBn ? "আজ কোনো বৃষ্টির সম্ভাবনা নেই" : "No rain expected today")
+            );
+            views.setTextViewText(R.id.widget_refresh, isBn ? "আজ ↻" : "Today ↻");
+            views.setTextColor(R.id.widget_refresh, primaryColor);
+            views.setTextViewText(
+                    R.id.widget_updated,
+                    num(todayMax, isBn) + "°/" + num(todayMin, isBn) + "° · 💧" + num(hum, isBn) + "%"
+            );
+            views.setTextColor(R.id.widget_updated, primaryColor);
+        } else if (mode == WidgetMode.COMPACT) {
+            views = new RemoteViews(appCtx.getPackageName(), R.layout.weather_widget_compact);
+            views.setInt(R.id.widget_root, "setBackgroundResource", bgRes);
+            views.setTextViewText(R.id.widget_location, "📍 " + label);
+            views.setTextColor(R.id.widget_location, primaryColor);
+            views.setTextViewText(R.id.widget_refresh, "↻");
+            views.setTextColor(R.id.widget_refresh, primaryColor);
+            views.setImageViewResource(R.id.widget_icon, iconFor(code, isDay));
+            views.setTextViewText(R.id.widget_temp, num(temp, isBn) + "°C");
+            views.setTextColor(R.id.widget_temp, primaryColor);
+            views.setTextViewText(R.id.widget_condition, wmoLabel(code, isBn));
+            views.setTextColor(R.id.widget_condition, mutedColor);
+            views.setTextViewText(R.id.widget_verdict, verdictText);
+            views.setInt(R.id.widget_verdict, "setBackgroundResource", verdictBg);
+            views.setTextViewText(
+                    R.id.widget_updated,
+                    isBn
+                            ? "💧 " + num(hum, true) + "% · অনুভূত " + num(feels, true) + "°C"
+                            : "💧 " + hum + "% · Feels " + feels + "°C"
+            );
+            views.setTextColor(R.id.widget_updated, primaryColor);
+        } else {
+            views = new RemoteViews(appCtx.getPackageName(), R.layout.weather_widget);
+            views.setInt(R.id.widget_root, "setBackgroundResource", bgRes);
+            views.setTextViewText(R.id.widget_location, "📍 " + label);
+            views.setTextColor(R.id.widget_location, primaryColor);
+            views.setTextViewText(
+                    R.id.widget_agreement,
+                    isBn ? "মিল " + num(agreement, true) + "%" : "Agree " + agreement + "%"
+            );
+            views.setTextViewText(R.id.widget_refresh, "↻");
+            views.setImageViewResource(R.id.widget_icon, iconFor(code, isDay));
+            views.setTextViewText(R.id.widget_temp, num(temp, isBn) + "°C");
+            views.setTextColor(R.id.widget_temp, primaryColor);
+            views.setTextViewText(R.id.widget_condition, wmoLabel(code, isBn));
+            views.setTextColor(R.id.widget_condition, mutedColor);
+
+            views.setTextViewText(R.id.widget_verdict, verdictText);
+            views.setInt(R.id.widget_verdict, "setBackgroundResource", verdictBg);
+            views.setTextViewText(
+                    R.id.widget_feels,
+                    isBn
+                            ? (willRain ? "ছাতা নিন · " : "আবহাওয়া শুষ্ক · ") + "অনুভূত " + num(feels, true) + "°C"
+                            : (willRain ? "Take umbrella · " : "Dry · ") + "Feels " + feels + "°C"
+            );
+            views.setTextColor(R.id.widget_feels, primaryColor);
+
+            views.setTextViewText(
+                    R.id.widget_humidity,
+                    isBn ? "💧 " + num(hum, true) + "% আর্দ্রতা" : "💧 " + hum + "% Hum"
+            );
+            views.setTextViewText(
+                    R.id.widget_wind,
+                    isBn ? "💨 " + num(wind, true) + " কিমি" : "💨 " + wind + " km/h"
+            );
+            views.setTextViewText(
+                    R.id.widget_aqi,
+                    aqi >= 0 ? ("🌿 AQI " + num(aqi, isBn)) : "AQI --"
+            );
+
+            int minH = opts != null ? opts.getInt(AppWidgetManager.OPTION_APPWIDGET_MIN_HEIGHT, 160) : 160;
+            views.setViewVisibility(R.id.widget_days_row, minH >= 145 ? View.VISIBLE : View.GONE);
+
+            int[] nameIds = {R.id.day0_name, R.id.day1_name, R.id.day2_name};
+            int[] iconIds = {R.id.day0_icon, R.id.day1_icon, R.id.day2_icon};
+            int[] tempIds = {R.id.day0_temp, R.id.day1_temp, R.id.day2_temp};
+            String[] dayLabels = isBn
+                    ? new String[]{"আজ", "আগামীকাল", "পরশু"}
+                    : new String[]{"Today", "Tomorrow", "Next day"};
+
+            for (int d = 0; d < 3; d++) {
+                long dMax = snap.optLong("d" + d + "max", temp);
+                long dMin = snap.optLong("d" + d + "min", temp);
+                int dCode = snap.optInt("d" + d + "code", 0);
+                views.setTextViewText(nameIds[d], dayLabels[d]);
+                views.setImageViewResource(iconIds[d], iconFor(dCode, true));
+                views.setTextViewText(tempIds[d], num(dMax, isBn) + "° / " + num(dMin, isBn) + "°");
+            }
+
+            views.setTextViewText(
+                    R.id.widget_updated,
+                    isBn ? "৩-মডেল আপডেট: " + clock : "3-model updated: " + clock
+            );
+            views.setTextColor(R.id.widget_updated, mutedColor);
+        }
+
+        attachClicks(appCtx, views, widgetId);
+        manager.updateAppWidget(widgetId, views);
+    }
+
     private static void fetchAndRender(Context appCtx, AppWidgetManager manager, int widgetId) {
         SharedPreferences prefs = appCtx.getSharedPreferences(PREFS_NAME, Context.MODE_PRIVATE);
         double lat = Double.longBitsToDouble(
@@ -297,14 +469,9 @@ public class WeatherWidgetProvider extends AppWidgetProvider {
         );
         String label = prefs.getString(KEY_LABEL, "ঢাকা");
         boolean isBn = prefs.getBoolean(KEY_IS_BN, true);
-
-        RemoteViews views = new RemoteViews(appCtx.getPackageName(), R.layout.weather_widget);
-        applyResponsiveVisibility(views, manager.getAppWidgetOptions(widgetId));
-        views.setTextViewText(R.id.widget_location, label);
-        views.setTextViewText(R.id.widget_refresh, "↻");
+        Bundle opts = manager.getAppWidgetOptions(widgetId);
 
         try {
-            // 1. Multi-model consensus forecast (ECMWF + ICON + GFS)
             String wxUrl = String.format(
                     Locale.US,
                     "https://api.open-meteo.com/v1/forecast?latitude=%.4f&longitude=%.4f" +
@@ -326,7 +493,6 @@ public class WeatherWidgetProvider extends AppWidgetProvider {
             Double codeD = weightedMeanAt(hourly, "weather_code", nowIdx);
             Double isDayD = weightedMeanAt(hourly, "is_day", nowIdx);
 
-            // Pick ECMWF code if present for cleaner discrete code
             int code = codeD != null ? (int) Math.round(codeD) : 0;
             JSONArray ecmwfCodes = hourly.optJSONArray("weather_code_ecmwf_ifs025");
             if (ecmwfCodes != null && nowIdx < ecmwfCodes.length() && !ecmwfCodes.isNull(nowIdx)) {
@@ -338,16 +504,12 @@ public class WeatherWidgetProvider extends AppWidgetProvider {
             long feels = feelsD != null ? Math.round(feelsD) : temp;
             long hum = humD != null ? Math.round(humD) : 0;
             long wind = windD != null ? Math.round(windD) : 0;
-
             int agreement = computeAgreement(hourly, nowIdx);
 
-            // Check next 12 hours for rain consensus
             boolean willRain = false;
-            int maxVotes = 0;
             for (int i = nowIdx; i < Math.min(times.length(), nowIdx + 12); i++) {
                 Double mm = medianAt(hourly, "precipitation", i);
                 double[] pStats = spreadAndVotesAt(hourly, "precipitation", i);
-                if (pStats[1] > maxVotes) maxVotes = (int) pStats[1];
                 if ((mm != null && mm >= 0.3) || pStats[1] >= 2) {
                     willRain = true;
                 }
@@ -355,8 +517,7 @@ public class WeatherWidgetProvider extends AppWidgetProvider {
             Double todayRainSum = medianAt(daily, "precipitation_sum", 0);
             if (todayRainSum != null && todayRainSum >= 0.5) willRain = true;
 
-            // 2. Fetch US AQI (optional — never break widget if AQI endpoint times out)
-            String aqiText = "AQI --";
+            long aqiVal = -1;
             try {
                 String aqiUrl = String.format(
                         Locale.US,
@@ -366,51 +527,28 @@ public class WeatherWidgetProvider extends AppWidgetProvider {
                 JSONObject aqiJson = new JSONObject(httpGet(aqiUrl));
                 JSONObject currAqi = aqiJson.optJSONObject("current");
                 if (currAqi != null && !currAqi.isNull("us_aqi")) {
-                    long aqiVal = Math.round(currAqi.getDouble("us_aqi"));
-                    aqiText = "AQI " + num(aqiVal, isBn);
+                    aqiVal = Math.round(currAqi.getDouble("us_aqi"));
                 }
             } catch (Exception ignored) { }
 
-            views.setImageViewResource(R.id.widget_icon, iconFor(code, isDay));
-            views.setTextViewText(R.id.widget_temp, num(temp, isBn) + "°C");
-            views.setTextViewText(R.id.widget_condition, wmoLabel(code, isBn));
-            views.setTextViewText(
-                    R.id.widget_feels,
-                    isBn ? "অনুভূত " + num(feels, true) + "°C" : "Feels " + feels + "°C"
-            );
-            views.setTextViewText(
-                    R.id.widget_agreement,
-                    isBn ? "মিল " + num(agreement, true) + "%" : "Agree " + agreement + "%"
-            );
+            SimpleDateFormat sdf = new SimpleDateFormat("h:mm", Locale.US);
+            sdf.setTimeZone(TimeZone.getTimeZone("Asia/Dhaka"));
+            String clock = sdf.format(new Date());
+            if (isBn) clock = toBnDigits(clock);
 
-            String verdict = willRain
-                    ? (isBn ? "🌧️ বৃষ্টি হতে পারে" : "🌧️ Rain likely")
-                    : (isBn ? "☀️ বৃষ্টি হবে না" : "☀️ No rain");
-            views.setTextViewText(R.id.widget_verdict, verdict);
-            views.setInt(
-                    R.id.widget_verdict,
-                    "setBackgroundResource",
-                    willRain ? R.drawable.widget_verdict_rain : R.drawable.widget_verdict_dry
-            );
-            views.setTextColor(
-                    R.id.widget_verdict,
-                    Color.parseColor(willRain ? "#BAE6FD" : "#A7F3D0")
-            );
-
-            views.setTextViewText(R.id.widget_humidity, "💧 " + num(hum, isBn) + "%");
-            views.setTextViewText(
-                    R.id.widget_wind,
-                    isBn ? "💨 " + num(wind, true) + " কিমি" : "💨 " + wind + " km/h"
-            );
-            views.setTextViewText(R.id.widget_aqi, aqiText);
-
-            // 3-Day compact strip
-            int[] dayNameIds = {R.id.day0_name, R.id.day1_name, R.id.day2_name};
-            int[] dayIconIds = {R.id.day0_icon, R.id.day1_icon, R.id.day2_icon};
-            int[] dayTempIds = {R.id.day0_temp, R.id.day1_temp, R.id.day2_temp};
-            String[] dayLabels = isBn
-                    ? new String[]{"আজ", "আগামীকাল", "পরশু"}
-                    : new String[]{"Today", "Tomorrow", "Next day"};
+            JSONObject snap = new JSONObject();
+            snap.put("label", label);
+            snap.put("isBn", isBn);
+            snap.put("temp", temp);
+            snap.put("feels", feels);
+            snap.put("hum", hum);
+            snap.put("wind", wind);
+            snap.put("aqi", aqiVal);
+            snap.put("code", code);
+            snap.put("isDay", isDay);
+            snap.put("willRain", willRain);
+            snap.put("agreement", agreement);
+            snap.put("clock", clock);
 
             for (int d = 0; d < 3; d++) {
                 Double dMax = weightedMeanAt(daily, "temperature_2m_max", d);
@@ -422,30 +560,15 @@ public class WeatherWidgetProvider extends AppWidgetProvider {
                 if (!dWet && ecmwfCodes != null && noonIdx < ecmwfCodes.length() && !ecmwfCodes.isNull(noonIdx)) {
                     dCode = ecmwfCodes.optInt(noonIdx);
                 }
-                views.setTextViewText(dayNameIds[d], dayLabels[d]);
-                views.setImageViewResource(dayIconIds[d], iconFor(dCode, true));
-                String tRange = (dMax != null ? num(Math.round(dMax), isBn) : "--")
-                        + "° / "
-                        + (dMin != null ? num(Math.round(dMin), isBn) : "--") + "°";
-                views.setTextViewText(dayTempIds[d], tRange);
+                snap.put("d" + d + "max", dMax != null ? Math.round(dMax) : temp);
+                snap.put("d" + d + "min", dMin != null ? Math.round(dMin) : temp);
+                snap.put("d" + d + "code", dCode);
             }
 
-            SimpleDateFormat sdf = new SimpleDateFormat("h:mm", Locale.US);
-            sdf.setTimeZone(TimeZone.getTimeZone("Asia/Dhaka"));
-            String clock = sdf.format(new Date());
-            if (isBn) clock = toBnDigits(clock);
-            views.setTextViewText(
-                    R.id.widget_updated,
-                    isBn ? "৩-মডেল আপডেট: " + clock : "3-model updated: " + clock
-            );
+            prefs.edit().putString(KEY_CACHED_JSON, snap.toString()).apply();
+            renderSnapshot(appCtx, manager, widgetId, opts, snap);
         } catch (Exception ignored) {
-            views.setTextViewText(
-                    R.id.widget_updated,
-                    isBn ? "অফলাইন — আবার চেষ্টা করুন" : "Offline — tap reload"
-            );
+            renderCached(appCtx, manager, widgetId, opts);
         }
-
-        attachClicks(appCtx, views, widgetId);
-        manager.updateAppWidget(widgetId, views);
     }
 }
